@@ -72,6 +72,14 @@ function serve({ key, mediaKey, dir, handler }) {
   const expected = Buffer.from("Bearer " + key);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   return http.createServer({ requestTimeout: 10000 }, async (req, res) => {
+    res.once("finish", () => {
+      if (res.statusCode < 400 && process.env.HC_LOG_REQUESTS !== "1") return;
+      const id = req.headers["x-request-id"];
+      console.error(JSON.stringify({
+        service: "devices", status: res.statusCode,
+        request_id: /^[a-f0-9]{24}$/.test(id || "") ? id : null,
+      }));
+    });
     const auth = Buffer.from(req.headers.authorization || "");
     const client = req.headers["x-hc-client"];
     const send = (status, body = {}) =>
