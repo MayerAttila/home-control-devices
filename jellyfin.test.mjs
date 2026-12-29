@@ -141,3 +141,10 @@ test("Only a disconnected native app is relaunched once", async () => {
   assert.deepEqual((await retryScenario({ focus: true })).calls, []);
   assert.deepEqual((await retryScenario(undefined, true)).calls, []);
 });
+
+test("A separate Jellyfin host cannot be checked via local sockets", async () => {
+  const interfaces = { lan: [{ address: "10.0.0.5" }] };
+  assert.equal(jf.localServer("10.0.0.5", interfaces), true);
+  assert.equal(jf.localServer(host, interfaces), false);
+  assert.deepEqual((await retryScenario(undefined, null, false)).calls, []);
+});

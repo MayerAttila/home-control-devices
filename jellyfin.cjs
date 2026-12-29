@@ -25,8 +25,14 @@ function matches(output, host, ip) {
     );
   });
 }
+function localServer(host, interfaces = require("node:os").networkInterfaces()) {
+  return Object.values(interfaces).some((entries) =>
+    entries?.some((entry) => entry.address === host),
+  );
+}
 async function connected(host, ip) {
-  if (process.platform !== "win32" || !process.parentPort) return false;
+  if (!localServer(host)) return null;
+  if (process.platform !== "win32" || !process.parentPort) return null;
   const { stdout } = await run(
     path.join(process.env.SystemRoot, "System32", "netstat.exe"),
     ["-an", "-p", "tcp"],
@@ -141,7 +147,8 @@ async function reconnect(
         break;
       if (await active(host, ip)) return ok;
       if (
-        (await hasSocket(host, ip)) ||
+        // A remote server's sockets are invisible here. Only retry a known disconnection.
+        (await hasSocket(host, ip)) !== false ||
         (await front()) !== appId ||
         widget?.focus
       )
@@ -167,4 +174,4 @@ function isUrl(widget) {
     /^(url|uri)$/i.test(widget.contentType)
   );
 }
-module.exports = { reconnect, prepare, matches, server, connected };
+module.exports = { reconnect, prepare, matches, server, connected, localServer };
