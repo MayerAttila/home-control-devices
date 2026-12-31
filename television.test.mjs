@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import control from "./tv.cjs";
+import os from "node:os";
+import { mock } from "node:test";
 import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,7 +50,21 @@ assert.ok((await send("wake")).error);
 assert.ok((await send("unknown")).error);
 for (const action of ["pair", "up", "down", "mute", "sound", "off"])
   assert.ok((await send(action)).message);
-assert.ok((await send("wake", undefined, "AA-BB-CC-DD-EE-FF")).message);
+const interfaces = mock.method(os, "networkInterfaces", () => ({
+  lan: [
+    {
+      family: "IPv4",
+      internal: false,
+      address: "192.168.1.2",
+      netmask: "255.255.255.0",
+    },
+  ],
+}));
+try {
+  assert.ok((await send("wake", undefined, "AA-BB-CC-DD-EE-FF")).message);
+} finally {
+  interfaces.mock.restore();
+}
 assert.deepEqual(calls, [
   ["ssap://audio/getVolume", {}],
   ["ssap://audio/volumeUp", {}],

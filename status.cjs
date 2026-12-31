@@ -2,9 +2,10 @@ const fs = require("node:fs");
 async function serverStatus() {
   try {
     const { online } = await require("./media.cjs").request("serverStatus");
-    return { online: !!online };
+    if (typeof online === "boolean") return { online };
+    return { error: "A Jellyfin állapota nem ellenőrizhető." };
   } catch {
-    return { online: false };
+    return { error: "A Jellyfin állapota nem ellenőrizhető." };
   }
 }
 async function status(Client, options) {
